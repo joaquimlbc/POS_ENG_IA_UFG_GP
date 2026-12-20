@@ -12,6 +12,15 @@ O desenho fecha o ciclo: o GP lê o status, replaneja o cronograma e o replaneja
 
 > Princípio central: **a IA propõe, o humano confirma.** Nenhum agente grava sem mostrar o plano antes.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Cabeçalho e os três botões](docs/img/IMG_01.png) | ![Kanban com cards, colunas e card não planejado](docs/img/IMG_02.png) |
+| **Painel:** data de referência simulada e os três botões (importar, atualizar, gerar status) | **Kanban:** arrastar e soltar entre colunas; o card com borda amarela é um órfão (fora do cronograma) |
+| ![Status report: semáforo, resumo e indicadores](docs/img/IMG_03.png) | ![Status report: destaques, riscos e próximos passos](docs/img/IMG_04.png) |
+| **Status report:** semáforo por regra, resumo redigido pela IA, indicadores e progresso geral | **Status report:** destaques, riscos, bloqueios e próximos passos |
+
 ## Arquitetura
 
 ```mermaid

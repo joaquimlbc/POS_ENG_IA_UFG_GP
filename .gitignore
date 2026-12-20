@@ -14,4 +14,5 @@ arquivo_data/
 # material de apoio: fora da publicação por enquanto
 roteiro.md
 tests/
-docs/
+docs/*
+!docs/img/
