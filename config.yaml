@@ -1,0 +1,25 @@
+# Configuração do sistema. Segredos ficam no .env, nunca aqui.
+pasta_cronogramas: CRON_Projeto_Mod_09_Trabalho
+pasta_dados: data
+
+# Data de referência para testes (AAAA-MM-DD). Vazio = data real.
+# Também pode ser definida pela variável de ambiente HOJE.
+data_referencia:
+
+nome_projeto: Projeto Módulo 9 · Pós UFG
+modelo_llm: claude-sonnet-5-5
+
+# Mapeamento entre o Status da planilha e as opções do campo Status do board.
+status_board:
+  "A Fazer": "A Fazer"
+  "Em Andamento": "Em Andamento"
+  "Bloqueado": "Bloqueado"
+  "Concluído": "Concluído"
+
+semaforo:
+  vermelho_desvio_marco_dias: 5
+  vermelho_atrasadas_pct: 20
+  amarelo_atrasadas_pct: 10
+
+risco:
+  progresso_abaixo_esperado_pontos: 25

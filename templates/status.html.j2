@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status Report — {{ projeto }} — {{ hoje }}</title>
+<style>
+  :root { --verde:#16a34a; --amarelo:#d97706; --vermelho:#dc2626; --ink:#111827; --mute:#6b7280; --line:#e5e7eb; --bg:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 48px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  h1 { margin:0; font-size:22px; } h2 { font-size:16px; margin:28px 0 10px; }
+  .sub { color:var(--mute); font-size:13px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px; color:#fff; font-weight:700; font-size:15px; }
+  .badge.verde { background:var(--verde); } .badge.amarelo { background:var(--amarelo); } .badge.vermelho { background:var(--vermelho); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; }
+  .kpi .v { font-size:26px; font-weight:700; } .kpi .l { color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .bar { height:14px; background:#e5e7eb; border-radius:999px; overflow:hidden; position:relative; }
+  .bar > span { display:block; height:100%; background:#2563eb; }
+  .bar > i { position:absolute; top:-3px; bottom:-3px; width:2px; background:#9ca3af; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:13px; }
+  th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#475569; }
+  tr.atrasada td:first-child { box-shadow:inset 4px 0 0 var(--vermelho); } tr.bloqueada td:first-child { box-shadow:inset 4px 0 0 var(--amarelo); }
+  tr.risco td:first-child { box-shadow:inset 4px 0 0 #fbbf24; } tr.concluida { color:#4b5563; } tr.cancelada { color:#9ca3af; text-decoration:line-through; }
+  .pos { color:var(--vermelho); font-weight:600; } .neg { color:var(--verde); font-weight:600; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; background:#eef2ff; color:#3730a3; }
+  .pill.s-Concluído { background:#dcfce7; color:#166534; } .pill.s-Bloqueado { background:#fee2e2; color:#991b1b; }
+  .pill.s-Em\ Andamento { background:#dbeafe; color:#1e40af; } .pill.s-Cancelada { background:#f3f4f6; color:#6b7280; }
+  .mini { width:70px; height:6px; background:#e5e7eb; border-radius:999px; display:inline-block; vertical-align:middle; margin-right:6px; overflow:hidden; }
+  .mini > span { display:block; height:100%; background:#2563eb; }
+  ul { margin:6px 0 0; padding-left:20px; } li { margin:3px 0; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+  .nota { font-size:12px; color:var(--mute); margin-top:6px; }
+  .vazio { color:var(--mute); font-style:italic; }
+  @media print { body { background:#fff; } main { padding:0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Status Report — {{ projeto }}</h1>
+      <div class="sub">Data de referência: <strong>{{ hoje }}</strong> · gerado em {{ gerado_em }}</div>
+    </div>
+    <div class="badge {{ m.semaforo }}">{{ emoji }} {{ m.semaforo|upper }}</div>
+  </header>
+
+  <section class="card">
+    <strong>{{ sintese.justificativa_semaforo }}</strong>
+    <p style="margin:8px 0 0">{{ sintese.resumo_executivo }}</p>
+    <div class="nota">Cor do semáforo definida por regra (limites em config.yaml). Texto redigido {{ "pela IA" if origem == "llm" else "por regras (sem IA)" }}.</div>
+  </section>
+
+  <h2>Indicadores</h2>
+  <div class="kpis">
+    <div class="card kpi"><div class="v">{{ "%.0f"|format(m.pct_geral) }}%</div><div class="l">Concluído (ponderado)</div></div>
+    <div class="card kpi"><div class="v">{{ m.total_ativas }}</div><div class="l">Atividades ativas</div></div>
+    <div class="card kpi"><div class="v">{{ m.por_status['Concluído'] }}</div><div class="l">Concluídas</div></div>
+    <div class="card kpi"><div class="v">{{ m.por_status['Em Andamento'] }}</div><div class="l">Em andamento</div></div>
+    <div class="card kpi"><div class="v">{{ m.por_status['Bloqueado'] }}</div><div class="l">Bloqueadas</div></div>
+    <div class="card kpi"><div class="v">{{ m.atrasadas|length }}</div><div class="l">Atrasadas</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between"><span>Progresso geral</span><span>{{ "%.0f"|format(m.pct_geral) }}% realizado · {{ "%.0f"|format(m.pct_planejado) }}% planejado</span></div>
+    <div class="bar" style="margin-top:8px"><span style="width:{{ m.pct_geral }}%"></span><i style="left:{{ m.pct_planejado }}%"></i></div>
+    <div class="nota">A marca cinza indica o progresso planejado na baseline para a data de referência.</div>
+  </div>
+
+  <h2>Burn-up: planejado × realizado</h2>
+  <div class="card">{{ burnup|safe }}</div>
+
+  <h2>Marcos</h2>
+  <table>
+    <tr><th>Marco</th><th>Data oficial</th><th>Data projetada</th><th>Desvio</th><th>Status</th></tr>
+    {% for x in marcos %}
+    <tr><td><strong>{{ x.id }}</strong> — {{ x.titulo }}</td><td>{{ x.oficial }}</td><td>{{ x.atual }}</td>
+        <td class="{{ 'pos' if x.desvio and x.desvio > 0 else '' }}">{{ "—" if x.desvio is none else ("%+d d"|format(x.desvio) if x.desvio else "0") }}</td>
+        <td><span class="pill s-{{ x.status }}">{{ x.status }}</span></td></tr>
+    {% endfor %}
+  </table>
+  <div class="nota">A data projetada considera o atraso das predecessoras e de tarefas vencidas e não concluídas.</div>
+
+  <h2>Atividades</h2>
+  <table>
+    <tr><th>ID</th><th>Título</th><th>Responsável</th><th>Prazo</th><th>Desvio</th><th>Status</th><th>Progresso</th><th>Observações</th></tr>
+    {% for r in linhas %}
+    <tr class="{{ r.estado }}">
+      <td><strong>{{ r.id }}</strong></td><td>{{ r.titulo }}</td><td>{{ r.responsavel }}</td><td>{{ r.prazo }}</td>
+      <td class="{{ r.desvio_cls }}">{{ r.desvio }}</td>
+      <td><span class="pill s-{{ r.status }}">{{ r.status }}</span></td>
+      <td>{% if r.progresso is not none %}<span class="mini"><span style="width:{{ r.progresso }}%"></span></span>{{ r.progresso }}%{% else %}—{% endif %}</td>
+      <td>{{ r.obs }}{% for a in r.alertas %}<div class="nota">⚠ {{ a }}</div>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <div class="cols">
+    <div>
+      <h2>Trabalho não planejado (cards órfãos)</h2>
+      <div class="card">
+        {% if orfaos %}<ul>{% for o in orfaos %}<li>#{{ o.numero }} {{ o.titulo }} <span class="pill">{{ o.coluna }}</span> · {{ o.responsavel }}</li>{% endfor %}</ul>
+        <div class="nota">O GP decide: incluir no cronograma de trabalho ou descartar.</div>
+        {% else %}<span class="vazio">Nenhum card fora do cronograma.</span>{% endif %}
+      </div>
+    </div>
+    <div>
+      <h2>Mudanças de escopo desde a baseline</h2>
+      <div class="card">
+        {% if incluidas or canceladas %}<ul>
+          {% for x in incluidas %}<li><strong>Incluída</strong> {{ x.id }} — {{ x.titulo }}</li>{% endfor %}
+          {% for x in canceladas %}<li><strong>Cancelada</strong> {{ x.id }} — {{ x.titulo }}</li>{% endfor %}
+        </ul>{% else %}<span class="vazio">Sem mudanças de escopo.</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div><h2>Destaques e entregas</h2><div class="card">{% if sintese.destaques %}<ul>{% for x in sintese.destaques %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="vazio">—</span>{% endif %}</div></div>
+    <div><h2>Riscos, bloqueios e atrasos</h2><div class="card">{% if sintese.riscos_e_bloqueios %}<ul>{% for x in sintese.riscos_e_bloqueios %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="vazio">Nenhum.</span>{% endif %}</div></div>
+    <div><h2>Próximos passos</h2><div class="card">{% if sintese.proximos_passos %}<ul>{% for x in sintese.proximos_passos %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="vazio">—</span>{% endif %}</div></div>
+    <div><h2>Recomendações de replanejamento (GP)</h2><div class="card">{% if sintese.recomendacoes_gp %}<ul>{% for x in sintese.recomendacoes_gp %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="vazio">—</span>{% endif %}</div></div>
+  </div>
+</main>
+</body>
+</html>

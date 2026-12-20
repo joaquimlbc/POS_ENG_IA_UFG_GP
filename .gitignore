@@ -1,0 +1,17 @@
+﻿.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# dados de execução (o projeto ativo e seus históricos)
+data/
+# cronograma de teste não vai para a publicação
+CRON_Projeto_Mod_09_Trabalho/cronograma_oficial_teste.xlsx
+
+# execuções arquivadas pelo botão "Reiniciar projeto"
+arquivo_data/
+
+# material de apoio: fora da publicação por enquanto
+roteiro.md
+tests/
+docs/

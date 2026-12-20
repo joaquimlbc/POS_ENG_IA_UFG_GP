@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão de projeto com agentes de IA</title>
+<style>
+  :root { --ink:#111827; --mute:#6b7280; --line:#e5e7eb; --bg:#f3f4f6; --azul:#2563eb; --verde:#16a34a; --amarelo:#d97706; --verm:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:18px; } .sub { color:var(--mute); font-size:12px; }
+  main { max-width:1400px; margin:0 auto; padding:16px 20px 40px; }
+  h2 { font-size:15px; margin:22px 0 8px; }
+  button { font:inherit; cursor:pointer; border:1px solid #cbd5e1; background:#fff; border-radius:8px; padding:7px 14px; }
+  button:hover:not(:disabled) { background:#f1f5f9; } button:disabled { opacity:.5; cursor:not-allowed; }
+  button.pri { background:var(--azul); color:#fff; border-color:var(--azul); } button.pri:hover:not(:disabled) { background:#1d4ed8; }
+  button.perigo { color:var(--verm); border-color:#fecaca; }
+  input, select, textarea { font:inherit; border:1px solid #cbd5e1; border-radius:8px; padding:6px 9px; background:#fff; }
+  textarea { width:100%; min-height:70px; }
+  .acoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .box h3 { margin:0 0 4px; font-size:15px; } .box p { margin:0 0 10px; color:var(--mute); font-size:12.5px; }
+  .linha { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #aviso { display:none; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:10px; padding:10px 14px; margin:12px 0; white-space:pre-wrap; }
+  #aviso ul { margin:6px 0 0; padding-left:18px; }
+  #ok { display:none; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:10px; padding:10px 14px; margin:12px 0; }
+  .alerta-baseline { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; padding:6px 12px; border-radius:8px; font-weight:600; }
+  .selo { padding:3px 10px; border-radius:999px; font-size:12px; background:#e0e7ff; color:#3730a3; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:#475569; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .t-criar { background:#dcfce7; color:#166534; } .t-vincular { background:#dbeafe; color:#1e40af; }
+  .t-atualizar { background:#ffedd5; color:#9a3412; } .t-cancelar { background:#fee2e2; color:#991b1b; }
+  .antes { color:#9ca3af; text-decoration:line-through; } .mute { color:var(--mute); }
+  #painel .box { margin-top:12px; }
+  .kanban { display:grid; grid-template-columns:repeat(4,minmax(230px,1fr)); gap:12px; align-items:start; }
+  .col { background:#e5e7eb; border-radius:12px; padding:10px; min-height:180px; transition:background .12s; }
+  .col.over { background:#bfdbfe; outline:2px dashed var(--azul); }
+  .col h4 { margin:0 0 8px; font-size:13px; display:flex; justify-content:space-between; }
+  .col h4 span { background:#fff; border-radius:999px; padding:0 8px; font-weight:600; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:9px 11px; margin-bottom:8px; cursor:grab; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .card:active { cursor:grabbing; } .card.arrastando { opacity:.4; }
+  .indicador { height:4px; border-radius:4px; background:var(--azul); margin:-2px 0 6px; pointer-events:none; }
+  .card .tt { font-weight:600; font-size:13px; } .card .meta { font-size:12px; color:var(--mute); margin-top:4px; }
+  .card.orfao { border-left:4px solid var(--amarelo); } .card.fechado { background:#f9fafb; }
+  details > summary { cursor:pointer; color:var(--azul); margin:6px 0; }
+  iframe { width:100%; height:860px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  dialog { border:none; border-radius:14px; padding:0; width:min(620px,94vw); box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(0,0,0,.4); } dialog .in { padding:18px 20px; }
+  .com { border-left:3px solid var(--line); padding:2px 10px; margin:8px 0; } .com b { font-size:12.5px; } .com .quando { color:var(--mute); font-size:11.5px; }
+  .log td { font-size:12px; } .ok-t { color:var(--verde); } .err-t { color:var(--verm); }
+  footer { margin-top:26px; }
+  .sem-verde { background:#16a34a; color:#fff; } .sem-amarelo { background:#d97706; color:#fff; } .sem-vermelho { background:#dc2626; color:#fff; }
+  #carregando { position:fixed; inset:0; z-index:1000; display:none; align-items:center; justify-content:center; background:rgba(17,24,39,.45); cursor:progress; }
+  #carregando .caixa { background:#fff; border-radius:14px; padding:22px 28px; display:flex; gap:16px; align-items:center; max-width:460px; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  #carregando .txt { font-weight:600; } #carregando .sub2 { color:var(--mute); font-size:12px; font-weight:400; margin-top:2px; }
+  .spin { width:30px; height:30px; flex:none; border:4px solid #dbeafe; border-top-color:var(--azul); border-radius:50%; animation:gira .8s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  body.ocupado { overflow:hidden; }
+  @media (max-width:1000px) { .kanban { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="projeto">Gestão de projeto com agentes de IA</h1><div class="sub" id="sub"></div></div>
+  <div class="linha">
+    <label class="sub">Data de referência (simulação)</label>
+    <input type="date" id="dataRef">
+    <button id="btnData">Aplicar</button><button id="btnDataLimpar">Usar data real</button>
+  </div>
+</header>
+<main>
+  <div id="baseline"></div>
+  <div id="aviso"></div><div id="ok"></div>
+
+  <div class="acoes">
+    <section class="box">
+      <h3>1. Importar para o Kanban</h3>
+      <p>Cronograma de trabalho → cards. Mostra o plano de mudanças e só aplica depois de confirmar.</p>
+      <div class="linha" id="acao1"></div>
+    </section>
+    <section class="box">
+      <h3>2. Atualizar cronograma de trabalho</h3>
+      <p>Lê o Kanban e grava só as colunas de execução (status, progresso, observações, risco).</p>
+      <div class="linha" id="acao2"></div>
+    </section>
+    <section class="box">
+      <h3>3. Gerar status</h3>
+      <p>Calcula métricas e semáforo, compara com a baseline e gera o relatório em HTML.</p>
+      <div class="linha" id="acao3"></div>
+    </section>
+  </div>
+
+  <div id="painel"></div>
+
+  <details class="box" style="margin-top:12px">
+    <summary style="margin:0">Cenário de demonstração (usa o <b>cronograma_oficial_teste.xlsx</b>)</summary>
+    <ol style="margin:10px 0 8px;padding-left:20px">
+      <li>Botão 1: importação inicial (25 tarefas e 4 marcos; Concepção e Elaboração já nascem em <i>Concluído</i>) → Confirmar.</li>
+      <li><button id="demo2">Simular o time</button> move T-13 e T-14 e comenta (também define a data de referência 30/12/2026). Você pode mover e comentar à mão no kanban.</li>
+      <li>Botões 2 e 3: status amarelo (T-14 bloqueada).</li>
+      <li><button id="demo4">Simular replanejamento do GP</button> adia a T-17 em 3 dias, inclui a T-26 e cancela a T-23 no Excel.</li>
+      <li>Botão 1: o plano mostra 1 atualização, 1 criação e 1 cancelamento → Confirmar.</li>
+      <li>Botões 2 e 3: o status mostra o desvio contra a baseline, a mudança de escopo e os marcos IOC e PR deslocados.</li>
+    </ol>
+  </details>
+
+  <h2>Kanban <span class="sub">— arraste os cards entre as colunas; clique num card para comentar</span></h2>
+  <div class="kanban" id="kanban"></div>
+  <div class="linha" style="margin-top:10px">
+    <input id="orfaoTitulo" placeholder="Novo card não planejado (órfão)…" style="min-width:300px">
+    <select id="orfaoResp"></select>
+    <button id="btnOrfao">Criar card</button>
+  </div>
+  <details id="cancelados" style="margin-top:8px"><summary>Cards cancelados</summary><div id="listaCancelados"></div></details>
+
+  <h2>Último status gerado</h2>
+  <div id="relatorio"><span class="mute">Nenhum status gerado nesta sessão. Use o botão 3.</span></div>
+
+  <footer>
+    <h2>Execuções</h2>
+    <div class="box">
+      <div class="linha" id="rodape" style="margin-bottom:8px"></div>
+      <table class="log"><thead><tr><th>Quando</th><th>Origem</th><th>Resultado</th></tr></thead><tbody id="log"></tbody></table>
+      <div style="margin-top:10px"><button class="perigo" id="btnReiniciar">Reiniciar projeto…</button>
+        <span class="sub">Arquiva a pasta data/ (nada é apagado) para começar de novo com outro cronograma.</span></div>
+    </div>
+  </footer>
+</main>
+
+<div id="carregando" role="alertdialog" aria-live="assertive" aria-label="Processando">
+  <div class="caixa"><div class="spin"></div><div><div class="txt" id="carregandoTxt">Processando…</div><div class="sub2">Aguarde: não clique novamente.</div></div></div>
+</div>
+
+<dialog id="dlg"><div class="in" id="dlgConteudo"></div></dialog>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) { if (kid == null || kid === false) continue; e.append(kid); }  // strings viram texto
+  return e;
+}
+const limpar = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+const dataBR = (iso) => iso ? iso.split("T")[0].split("-").reverse().join("/") : "—";
+const dhBR = (iso) => { if (!iso) return "—"; const [d, t] = iso.split("T"); return dataBR(d) + " " + (t || "").slice(0, 5); };
+
+let S = null;
+let ocupado = false;
+
+async function api(caminho, corpo) {
+  const r = await fetch(caminho, corpo === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || ("Erro " + r.status)); e.dados = j; throw e; }
+  return j;
+}
+function erro(e) {
+  const box = limpar($("#aviso")); $("#ok").style.display = "none";
+  box.append(h("strong", {}, e.dados && e.dados.tipo ? e.dados.tipo + ": " : "Erro: "), e.message || String(e));
+  if (e.dados && e.dados.problemas) box.append(h("ul", {}, e.dados.problemas.slice(0, 12).map((p) => h("li", {}, p))));
+  box.style.display = "block"; window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function sucesso(t) { $("#aviso").style.display = "none"; const b = $("#ok"); b.textContent = t; b.style.display = "block"; }
+function limparAvisos() { $("#aviso").style.display = "none"; $("#ok").style.display = "none"; }
+let timerCarregando = null;
+function msg(texto) { $("#carregandoTxt").textContent = texto; }
+async function seguro(fn, texto = "Processando…") {
+  if (ocupado) return;                       // ignora cliques repetidos enquanto uma ação roda
+  ocupado = true; msg(texto); document.body.classList.add("ocupado");
+  timerCarregando = setTimeout(() => { $("#carregando").style.display = "flex"; }, 150);   // evita piscar em ações rápidas
+  try { await fn(); } catch (e) { erro(e); }
+  finally { clearTimeout(timerCarregando); $("#carregando").style.display = "none"; document.body.classList.remove("ocupado"); ocupado = false; }
+}
+async function recarregar() { S = await api("/api/estado"); render(); }
+
+// ---------- cabeçalho, ações e rodapé ----------
+function render() {
+  $("#projeto").textContent = S.projeto;
+  $("#sub").textContent = "Modo: " + S.modo + " · hoje (referência): " + dataBR(S.hoje) + (S.data_referencia ? " (simulada)" : " (data real)");
+  $("#dataRef").value = S.data_referencia || "";
+
+  const b = limpar($("#baseline"));
+  if (S.ativo && S.baseline.ok === false) b.append(h("div", { class: "alerta-baseline" }, "⚠ Baseline alterada: execução recusada. ", S.baseline.erro));
+
+  // botão 1
+  const a1 = limpar($("#acao1"));
+  if (!S.ativo) {
+    const sel = h("select", { id: "selCron" }, S.cronogramas.length ? S.cronogramas.map((n) => h("option", { value: n }, n)) : h("option", { value: "" }, "(nenhum .xlsx na pasta CRON)"));
+    a1.append(sel, h("button", { class: "pri", onclick: () => seguro(() => planoAgente1(sel.value)), disabled: !S.cronogramas.length }, "1. Importar para o Kanban"));
+  } else {
+    a1.append(h("button", { class: "pri", onclick: () => seguro(() => planoAgente1(null)) }, "1. Importar para o Kanban"),
+      h("span", { class: "selo" }, "projeto: " + (S.baseline.arquivo_origem || "ativo")));
+  }
+  // botão 2
+  const a2 = limpar($("#acao2"));
+  const ia2 = h("input", { type: "checkbox", id: "ia2", checked: S.ia_disponivel, disabled: !S.ia_disponivel });
+  a2.append(h("button", { class: "pri", disabled: !S.ativo, onclick: () => seguro(() => planoAgente2($("#ia2").checked)) }, "2. Atualizar cronograma de trabalho"),
+    h("label", { class: "sub" }, ia2, " usar IA"));
+  // botão 3
+  const a3 = limpar($("#acao3"));
+  const ia3 = h("input", { type: "checkbox", id: "ia3", checked: S.ia_disponivel, disabled: !S.ia_disponivel });
+  a3.append(h("button", { class: "pri", disabled: !S.ativo, onclick: () => seguro(() => gerarAgente3($("#ia3").checked)) }, "3. Gerar status"),
+    h("label", { class: "sub" }, ia3, " usar IA"));
+
+  renderKanban();
+  renderRodape();
+  if (S.relatorios.length && !$("#relatorio iframe")) mostrarRelatorio("/status/" + S.relatorios[0], null);
+}
+
+function renderRodape() {
+  const r = limpar($("#rodape"));
+  const u = S.ultimas;
+  r.append(h("span", { class: "selo" }, "Agente 1: " + dhBR(u.agente1)), h("span", { class: "selo" }, "Agente 2: " + dhBR(u.agente2)),
+    h("span", { class: "selo" }, "Agente 3: " + dhBR(u.agente3)), h("span", { class: "selo" }, "Modo: " + S.modo),
+    h("span", { class: "selo" }, S.ia_disponivel ? "IA disponível" : "IA indisponível (sem chave)"),
+    h("span", { class: "selo", style: S.baseline.ok === false ? "background:#fee2e2;color:#991b1b" : "" },
+      "Baseline: " + (S.baseline.ok === null ? "sem projeto" : S.baseline.ok ? "íntegra" : "ALTERADA")));
+  const t = limpar($("#log"));
+  if (!S.log.length) t.append(h("tr", {}, h("td", { colspan: "3", class: "mute" }, "Nenhuma execução ainda.")));
+  for (const x of S.log) t.append(h("tr", {}, h("td", {}, dhBR(x.negocio)), h("td", {}, x.agente), h("td", { class: x.ok ? "" : "err-t" }, x.texto)));
+}
+
+// ---------- botão 1 ----------
+const ROT = { criar: "criar", vincular: "vincular", atualizar: "atualizar", cancelar: "cancelar" };
+async function planoAgente1(arquivo) {
+  limparAvisos(); msg("Calculando o plano de importação…");
+  const p = await api("/api/agente1/plano", { arquivo });
+  const pn = limpar($("#painel"));
+  const box = h("div", { class: "box" });
+  box.append(h("h3", {}, p.modo === "inicial" ? "Importação inicial" + (p.arquivo ? " — " + p.arquivo : "") : "Sincronização"),
+    h("p", {}, p.resumo));
+  if (p.avisos.length) box.append(h("p", { class: "err-t" }, p.avisos.map((a) => "⚠ " + a).join(" · ")));
+  if (p.acoes.length) {
+    const linhas = p.acoes.map((a) => h("tr", {},
+      h("td", {}, h("span", { class: "tag t-" + a.tipo }, ROT[a.tipo])), h("td", {}, h("b", {}, a.id_tarefa), " ", a.titulo),
+      h("td", {}, a.numero ? "#" + a.numero : "", a.coluna_inicial && a.coluna_inicial !== "A Fazer" ? " coluna inicial: " + a.coluna_inicial : "",
+        Object.entries(a.mudancas || {}).map(([k, v]) => h("div", {}, k + ": ", h("span", { class: "antes" }, v[0] || "∅"), " → ", v[1] || "∅")))));
+    const tab = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Ação"), h("th", {}, "Tarefa"), h("th", {}, "Detalhe"))), h("tbody", {}, linhas));
+    box.append(h("details", { open: p.acoes.length <= 15 }, h("summary", {}, p.acoes.length + " mudanças"), tab));
+    box.append(h("div", { class: "linha", style: "margin-top:10px" },
+      h("button", { class: "pri", onclick: () => seguro(async () => {
+        msg("Aplicando o plano: criando cards e gravando o cronograma…");
+        const r = await api("/api/agente1/confirmar", { plano_id: p.plano_id }); limpar($("#painel")); sucesso("Agente 1 aplicado: " + r.resumo); await recarregar(); }) }, "Confirmar"),
+      h("button", { onclick: () => limpar($("#painel")) }, "Cancelar")));
+  } else {
+    box.append(h("div", { class: "linha" }, h("span", {}, "✔ O board já reflete o cronograma."), h("button", { onclick: () => limpar($("#painel")) }, "Fechar")));
+  }
+  pn.append(box);
+}
+
+// ---------- botão 2 ----------
+async function planoAgente2(usarIA) {
+  limparAvisos(); msg(usarIA ? "Lendo o Kanban e consultando a IA… pode levar até um minuto." : "Lendo o Kanban e calculando o plano…");
+  const p = await api("/api/agente2/plano", { usar_ia: usarIA });
+  const box = h("div", { class: "box" });
+  box.append(h("h3", {}, "Atualização do cronograma de trabalho"), h("p", {}, p.resumo));
+  if (p.avisos.length) box.append(h("p", { class: "err-t" }, p.avisos.map((a) => "⚠ " + a).join(" · ")));
+  if (p.mudancas.length) {
+    const linhas = p.mudancas.map((m) => h("tr", {}, h("td", {}, h("b", {}, m.id_tarefa), " ", m.titulo),
+      h("td", {}, Object.entries(m.campos).map(([k, v]) => h("div", {}, k + ": ", h("span", { class: "antes" }, v[0] == null ? "∅" : String(v[0])), " → ", v[1] == null ? "∅" : String(v[1])))),
+      h("td", {}, h("span", { class: "tag " + (m.origem === "llm" ? "t-atualizar" : "t-vincular") }, m.origem === "llm" ? "IA" : m.origem),
+        m.justificativa ? h("div", { class: "sub" }, m.justificativa) : null)));
+    box.append(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Tarefa"), h("th", {}, "Mudanças"), h("th", {}, "Origem / justificativa"))), h("tbody", {}, linhas)));
+  } else box.append(h("p", {}, "Nenhuma tarefa com mudança de execução."));
+  if (p.orfaos.length) box.append(h("h3", { style: "margin-top:12px" }, "Cards não planejados (órfãos)"),
+    h("ul", {}, p.orfaos.map((o) => h("li", {}, "#" + o.numero + " " + o.titulo + " — " + o.coluna))),
+    h("p", { class: "sub" }, "Eles não são adicionados ao cronograma: o GP decide."));
+  const podeAplicar = p.mudancas.length || p.so_sincronia;
+  box.append(h("div", { class: "linha", style: "margin-top:10px" },
+    podeAplicar ? h("button", { class: "pri", onclick: () => seguro(async () => {
+      msg("Gravando no cronograma de trabalho…");
+      const r = await api("/api/agente2/confirmar", { plano_id: p.plano_id }); limpar($("#painel")); sucesso("Agente 2 aplicado: " + r.resumo); await recarregar(); }) }, "Confirmar e gravar") : null,
+    h("button", { onclick: () => limpar($("#painel")) }, podeAplicar ? "Cancelar" : "Fechar")));
+  limpar($("#painel")).append(box);
+}
+
+// ---------- botão 3 ----------
+async function gerarAgente3(usarIA) {
+  limparAvisos(); msg(usarIA ? "Calculando as métricas e pedindo a síntese à IA… pode levar até um minuto." : "Calculando as métricas e gerando o relatório…");
+  const r = await api("/api/agente3/gerar", { usar_ia: usarIA });
+  limpar($("#painel"));
+  sucesso("Status gerado — semáforo " + r.semaforo.toUpperCase() + " · " + Math.round(r.pct_geral) + "% concluído (planejado " + Math.round(r.pct_planejado) + "%).");
+  mostrarRelatorio(r.url, r);
+  await recarregar();
+}
+function mostrarRelatorio(url, r) {
+  const el = limpar($("#relatorio"));
+  if (r) el.append(h("div", { class: "box", style: "margin-bottom:10px" }, h("span", { class: "tag sem-" + r.semaforo }, r.semaforo.toUpperCase()), " ",
+    r.motivos.join("; "), h("p", { style: "margin:8px 0 0" }, r.resumo)));
+  el.append(h("div", { class: "linha", style: "margin-bottom:6px" }, h("a", { href: url, target: "_blank", rel: "noopener" }, "Abrir em nova aba ↗")), h("iframe", { src: url, title: "Status report" }));
+}
+
+// ---------- kanban ----------
+function renderKanban() {
+  const k = limpar($("#kanban")); const ids = new Set();
+  const pat = /^\[([TM]-\d+)\]/;
+  const cards = S.cards, ativos = cards.filter((c) => !c.labels.includes("cancelada"));
+  const sel = limpar($("#orfaoResp")); sel.append(h("option", { value: "" }, "responsável…"), S.autores.map((a) => h("option", { value: a }, a)));
+  for (const col of S.colunas) {
+    const dz = h("div", { class: "col", dataset: col });
+    dz.addEventListener("dragover", (e) => {
+      e.preventDefault(); e.dataTransfer.dropEffect = "move"; dz.classList.add("over");
+      const apos = elementoApos(dz, e.clientY);                 // card que ficará logo abaixo do ponto de soltura
+      let ind = dz.querySelector(".indicador");
+      if (!ind) ind = h("div", { class: "indicador" });
+      if (apos) dz.insertBefore(ind, apos); else dz.append(ind);
+    });
+    dz.addEventListener("dragleave", (e) => { if (!dz.contains(e.relatedTarget)) { dz.classList.remove("over"); dz.querySelectorAll(".indicador").forEach((x) => x.remove()); } });
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.classList.remove("over");
+      const apos = elementoApos(dz, e.clientY);
+      dz.querySelectorAll(".indicador").forEach((x) => x.remove());
+      const n = Number(e.dataTransfer.getData("text/plain")); const c = cards.find((x) => x.numero === n);
+      if (!c) return;
+      const antes = apos ? Number(apos.dataset.numero) : null;
+      const naColuna = ativos.filter((x) => x.coluna === col).map((x) => x.numero);
+      if (antes === n) return;
+      if (c.coluna === col) {                                    // mesma coluna: ignora se a posição não muda
+        const i = naColuna.indexOf(n);
+        if ((antes === null && i === naColuna.length - 1) || (antes !== null && naColuna[i + 1] === antes)) return;
+      }
+      seguro(async () => { await api("/api/board/mover", { numero: n, coluna: col, antes_de: antes }); await recarregar(); });
+    });
+    const lista = ativos.filter((c) => c.coluna === col);
+    dz.append(h("h4", {}, col, h("span", {}, String(lista.length))));
+    for (const c of lista) dz.append(cardEl(c, pat));
+    k.append(dz);
+  }
+  const canc = limpar($("#listaCancelados"));
+  const lc = cards.filter((c) => c.labels.includes("cancelada"));
+  $("#cancelados summary").textContent = "Cards cancelados (" + lc.length + ")";
+  lc.forEach((c) => canc.append(h("div", { class: "sub" }, "#" + c.numero + " " + c.titulo)));
+}
+function elementoApos(coluna, y) {
+  // devolve o card (não arrastado) logo abaixo da posição do mouse, ou null se for o fim da coluna
+  let melhor = null, menor = Number.NEGATIVE_INFINITY;
+  for (const el of coluna.querySelectorAll(".card:not(.arrastando)")) {
+    const r = el.getBoundingClientRect(); const desloc = y - r.top - r.height / 2;
+    if (desloc < 0 && desloc > menor) { menor = desloc; melhor = el; }
+  }
+  return melhor;
+}
+function cardEl(c, pat) {
+  const el = h("div", { class: "card" + (pat.test(c.titulo) ? "" : " orfao") + (c.aberto ? "" : " fechado"), draggable: "true", "data-numero": String(c.numero) },
+    h("div", { class: "tt" }, c.titulo),
+    h("div", { class: "meta" }, "#" + c.numero + (c.responsavel ? " · " + c.responsavel : ""), c.data_fim ? " · até " + dataBR(c.data_fim) : "",
+      c.comentarios.length ? " · 💬 " + c.comentarios.length : "", pat.test(c.titulo) ? "" : " · não planejado"));
+  el.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", String(c.numero)); e.dataTransfer.effectAllowed = "move"; el.classList.add("arrastando"); });
+  el.addEventListener("dragend", () => { el.classList.remove("arrastando"); document.querySelectorAll(".indicador").forEach((x) => x.remove()); });
+  el.addEventListener("click", () => abrirCard(c.numero));
+  return el;
+}
+function abrirCard(numero) {
+  const c = S.cards.find((x) => x.numero === numero); if (!c) return;
+  const dlg = $("#dlg"); const cont = limpar($("#dlgConteudo"));
+  const autor = h("select", {}, (S.autores.length ? S.autores : ["time"]).map((a) => h("option", { value: a }, a)));
+  const texto = h("textarea", { placeholder: "Ex.: 60%, aguardando liberação de acesso à base de testes" });
+  cont.append(h("h3", { style: "margin:0 0 4px" }, c.titulo),
+    h("div", { class: "sub" }, "#" + c.numero + " · coluna: " + c.coluna + (c.responsavel ? " · " + c.responsavel : "") + " · " + dataBR(c.data_inicio) + " → " + dataBR(c.data_fim)),
+    c.descricao ? h("p", { style: "white-space:pre-wrap" }, c.descricao) : null,
+    h("h4", { style: "margin:14px 0 4px" }, "Comentários"),
+    c.comentarios.length ? c.comentarios.map((m) => h("div", { class: "com" }, h("b", {}, m.autor), " ", h("span", { class: "quando" }, dhBR(m.criado_em)), h("div", {}, m.texto)))
+      : h("div", { class: "mute" }, "Nenhum comentário."),
+    h("div", { style: "margin-top:12px" }, h("div", { class: "linha", style: "margin-bottom:6px" }, h("label", { class: "sub" }, "Autor"), autor), texto),
+    h("div", { class: "linha", style: "margin-top:10px;justify-content:flex-end" },
+      h("button", { onclick: () => dlg.close() }, "Fechar"),
+      h("button", { class: "pri", onclick: () => seguro(async () => {
+        if (!texto.value.trim()) return;
+        await api("/api/board/comentar", { numero: c.numero, autor: autor.value, texto: texto.value });
+        await recarregar(); dlg.close(); abrirCard(numero); }) }, "Comentar")));
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------- eventos fixos ----------
+$("#btnData").onclick = () => seguro(async () => { const v = $("#dataRef").value; if (!v) return erro(new Error("escolha uma data")); await api("/api/data-referencia", { data: v }); await recarregar(); sucesso("Data de referência: " + dataBR(v)); });
+$("#btnDataLimpar").onclick = () => seguro(async () => { await api("/api/data-referencia", { data: null }); await recarregar(); sucesso("Usando a data real."); });
+for (const [id, passo] of [["demo2", "passo2"], ["demo4", "passo4"]])
+  $("#" + id).onclick = () => seguro(async () => { const r = await api("/api/demo/" + passo, {}); await recarregar(); sucesso("Demonstração: " + r.feito.join(" · ")); });
+$("#btnOrfao").onclick = () => seguro(async () => {
+  const t = $("#orfaoTitulo").value; if (!t.trim()) return;
+  await api("/api/board/orfao", { titulo: t, responsavel: $("#orfaoResp").value || null }); $("#orfaoTitulo").value = ""; await recarregar(); });
+$("#btnReiniciar").onclick = () => seguro(async () => {
+  if (!confirm("Reiniciar o projeto? A pasta data/ (cronogramas de trabalho, board e status) será ARQUIVADA, não apagada.")) return;
+  const r = await api("/api/projeto/reiniciar", { confirmar: true }); limpar($("#painel")); limpar($("#relatorio")); await recarregar();
+  sucesso(r.arquivado_em ? "Projeto arquivado em " + r.arquivado_em : "Nada a arquivar."); });
+
+recarregar().catch(erro);
+</script>
+</body>
+</html>
